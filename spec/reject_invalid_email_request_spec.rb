@@ -14,11 +14,11 @@ RSpec.describe "RejectInvalidEmailRequestTest" do
   end
 
   def when_a_body_that_is_not_json_is_posted
-    @response = send_request(:post, body: "this is not json")
+    @response = send_through_proxy(:post, body: "this is not json")
   end
 
   def when_a_get_request_is_sent
-    @response = send_request(:get)
+    @response = send_through_proxy(:get)
   end
 
   def then_the_response_is(status)

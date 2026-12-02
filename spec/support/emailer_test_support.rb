@@ -2,10 +2,19 @@ require "net/http"
 require "uri"
 require_relative "../../lib/emailer/server"
 
-# Shared by the service tests: the Emailer's path, its port, the helper that starts and stops it, and a helper
-# that sends a request to it.
+# Shared by the service tests: the Emailer's ports and paths, the Proxy configuration that routes
+# DontForget -> Emailer through the Proxy, and helpers that send requests through the Proxy.
 module EmailerTestSupport
   EMAILER_EMAIL_PATH = "/Emailer/email".freeze
+  APP_URL_FOR_PROXY = "http://host.docker.internal:#{Emailer::Server::APP_PORT}".freeze
+
+  # Posted to the Proxy before each example. The caller is namespaced to DontForget, as AGENTS.md asks for Emailer tests.
+  # The Node Emailer demos use EmailClient, so their diagrams show that name.
+  PROXY_CONFIG = {
+    "proxy.namesOfSourceApps.Emailer/email" => "ORG_ctm_01m33xaqvq0975h46w6bb18098:DontForget",
+    "proxy.proxiedAppNames.Emailer/email" => "Emailer",
+    "proxy.proxiedApps.Emailer/email" => "#{APP_URL_FOR_PROXY}#{EMAILER_EMAIL_PATH}",
+  }.freeze
 
   class << self
     def start_emailer
@@ -18,9 +27,14 @@ module EmailerTestSupport
     end
   end
 
-  # Sends a request straight to the Emailer, and returns the response.
-  def send_request(method, body: nil, content_type: "application/json", path: EMAILER_EMAIL_PATH)
-    uri = URI("http://localhost:#{Emailer::Server::APP_PORT}#{path}")
+  # The Proxy's base URL, from the Deployagram environment that spec_helper.rb started.
+  def proxy_url
+    Deployagram::RSpec.suite.environment.proxy.url
+  end
+
+  # Sends a request through the Proxy, which forwards it to the Emailer and records the exchange.
+  def send_through_proxy(method, body: nil, content_type: "application/json", path: EMAILER_EMAIL_PATH)
+    uri = URI(proxy_url + path)
     request = Net::HTTP.const_get(method.to_s.capitalize).new(uri)
     request["Accept"] = "application/json"
     if body

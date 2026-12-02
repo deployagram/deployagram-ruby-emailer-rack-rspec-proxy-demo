@@ -19,7 +19,7 @@ RSpec.describe "ReceiveEmailTest" do
   end
 
   def when_the_email_is_posted
-    @response = send_request(:post, body: email_json)
+    @response = send_through_proxy(:post, body: email_json)
   end
 
   def then_the_response_is_no_content
